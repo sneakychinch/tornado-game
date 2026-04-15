@@ -1,0 +1,854 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tornado Tap</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-top: #78c4f4;
+      --bg-bottom: #f6efb7;
+      --card: rgba(255, 250, 232, 0.85);
+      --ink: #213547;
+      --accent: #ee6c4d;
+      --accent-dark: #cc5336;
+      --grass: #7fc95d;
+      --field: #d8b15e;
+      --storm: #596979;
+      --storm-light: #97a7b6;
+      --danger: #c44d3a;
+      --good: #fff7e2;
+      --shadow: 0 20px 60px rgba(40, 58, 70, 0.18);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "DM Sans", sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at top left, rgba(255, 255, 255, 0.5), transparent 30%),
+        linear-gradient(180deg, var(--bg-top) 0%, #bde4f8 40%, #f7e8a2 100%);
+    }
+
+    .page-shell {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+    }
+
+    .hero-card {
+      width: min(1120px, 100%);
+      display: grid;
+      grid-template-columns: minmax(280px, 360px) minmax(0, 1fr);
+      gap: 24px;
+      align-items: stretch;
+    }
+
+    .hero-copy,
+    .game-card {
+      position: relative;
+      overflow: hidden;
+      border: 3px solid rgba(255, 255, 255, 0.7);
+      border-radius: 28px;
+      background: var(--card);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(14px);
+    }
+
+    .hero-copy {
+      padding: 28px;
+    }
+
+    .eyebrow,
+    .label,
+    .game-topbar {
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+
+    h1,
+    h2,
+    .start-button,
+    #score,
+    #best-score,
+    #level {
+      font-family: "Baloo 2", cursive;
+    }
+
+    h1 {
+      margin: 6px 0 12px;
+      font-size: clamp(3rem, 8vw, 4.8rem);
+      line-height: 0.9;
+    }
+
+    .intro {
+      margin: 0 0 20px;
+      font-size: 1rem;
+      line-height: 1.6;
+    }
+
+    .controls,
+    .hud-panel {
+      display: grid;
+      gap: 12px;
+    }
+
+    .controls {
+      margin-bottom: 20px;
+    }
+
+    .controls > div,
+    .hud-panel > div {
+      padding: 14px 16px;
+      border-radius: 18px;
+      background: rgba(255, 255, 255, 0.55);
+    }
+
+    .controls p,
+    .hud-panel strong {
+      margin: 6px 0 0;
+    }
+
+    .hud-panel {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      margin-bottom: 22px;
+    }
+
+    .hud-panel strong {
+      display: block;
+      font-size: 2rem;
+      line-height: 1;
+    }
+
+    .start-button {
+      border: 0;
+      border-radius: 999px;
+      padding: 14px 22px;
+      font-size: 1.3rem;
+      font-weight: 800;
+      color: white;
+      background: linear-gradient(180deg, var(--accent), var(--accent-dark));
+      cursor: pointer;
+      box-shadow: 0 12px 24px rgba(238, 108, 77, 0.28);
+      transition: transform 160ms ease, box-shadow 160ms ease;
+    }
+
+    .start-button:hover,
+    .start-button:focus-visible {
+      transform: translateY(-2px) scale(1.01);
+      box-shadow: 0 16px 28px rgba(238, 108, 77, 0.35);
+    }
+
+    .game-card {
+      padding: 18px;
+      background:
+        radial-gradient(circle at top right, rgba(255, 255, 255, 0.6), transparent 28%),
+        rgba(255, 252, 244, 0.74);
+    }
+
+    .game-topbar {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+      color: rgba(33, 53, 71, 0.85);
+    }
+
+    .game-area {
+      position: relative;
+      height: 620px;
+      overflow: hidden;
+      border-radius: 24px;
+      border: 2px solid rgba(255, 255, 255, 0.6);
+      background:
+        linear-gradient(180deg, rgba(120, 196, 244, 0.95) 0%, rgba(188, 225, 248, 0.95) 54%, rgba(127, 201, 93, 0.95) 54%, rgba(127, 201, 93, 0.95) 76%, rgba(216, 177, 94, 0.95) 76%);
+    }
+
+    .game-area::after {
+      content: "";
+      position: absolute;
+      inset: auto 0 0;
+      height: 18%;
+      background:
+        linear-gradient(90deg, transparent 0 7%, rgba(255, 255, 255, 0.18) 7% 9%, transparent 9% 18%, rgba(255, 255, 255, 0.12) 18% 21%, transparent 21% 100%);
+      opacity: 0.35;
+    }
+
+    .sun {
+      position: absolute;
+      top: 36px;
+      right: 50px;
+      width: 86px;
+      aspect-ratio: 1;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, #fff6b8, #ffd255 70%, #ffb703);
+      box-shadow: 0 0 50px rgba(255, 210, 85, 0.5);
+    }
+
+    .cloud {
+      position: absolute;
+      width: 128px;
+      height: 42px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.72);
+      filter: blur(0.2px);
+      animation: drift 18s linear infinite;
+    }
+
+    .cloud::before,
+    .cloud::after {
+      content: "";
+      position: absolute;
+      border-radius: 50%;
+      background: inherit;
+    }
+
+    .cloud::before {
+      width: 46px;
+      height: 46px;
+      left: 18px;
+      top: -18px;
+    }
+
+    .cloud::after {
+      width: 58px;
+      height: 58px;
+      right: 18px;
+      top: -24px;
+    }
+
+    .cloud-one {
+      top: 90px;
+      left: 40px;
+    }
+
+    .cloud-two {
+      top: 145px;
+      left: 300px;
+      transform: scale(0.88);
+      animation-duration: 23s;
+    }
+
+    .sky-decor {
+      position: absolute;
+      width: 160px;
+      height: 160px;
+      border-radius: 50%;
+      filter: blur(28px);
+      opacity: 0.18;
+      pointer-events: none;
+    }
+
+    .sky-decor-left {
+      top: -30px;
+      left: -10px;
+      background: #fff4b5;
+    }
+
+    .sky-decor-right {
+      right: 20px;
+      bottom: 10px;
+      background: #81c6ff;
+    }
+
+    .tornado {
+      position: absolute;
+      left: 120px;
+      top: 240px;
+      width: 90px;
+      height: 130px;
+      transform-origin: center;
+      filter: drop-shadow(0 16px 18px rgba(65, 75, 85, 0.25));
+      transition: transform 120ms linear;
+    }
+
+    .tornado span {
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      border-radius: 50%;
+      background: linear-gradient(180deg, var(--storm-light), var(--storm));
+    }
+
+    .tornado span:nth-child(1) {
+      top: 0;
+      width: 78px;
+      height: 28px;
+    }
+
+    .tornado span:nth-child(2) {
+      top: 24px;
+      width: 56px;
+      height: 42px;
+    }
+
+    .tornado span:nth-child(3) {
+      top: 58px;
+      width: 24px;
+      height: 68px;
+      border-radius: 0 0 12px 12px;
+    }
+
+    .tornado::before,
+    .tornado::after {
+      content: "";
+      position: absolute;
+      inset: 10px 0 auto;
+      height: 3px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.7);
+      box-shadow:
+        0 16px 0 rgba(255, 255, 255, 0.65),
+        0 34px 0 rgba(255, 255, 255, 0.5),
+        0 54px 0 rgba(255, 255, 255, 0.35);
+      animation: spin 420ms linear infinite;
+    }
+
+    .tornado::after {
+      inset: 18px 6px auto;
+      opacity: 0.75;
+      animation-duration: 300ms;
+      animation-direction: reverse;
+    }
+
+    .message-overlay {
+      position: absolute;
+      inset: 22px 22px auto;
+      padding: 18px 20px;
+      border-radius: 20px;
+      background: rgba(255, 255, 255, 0.72);
+      box-shadow: 0 10px 30px rgba(49, 76, 96, 0.1);
+      max-width: 360px;
+    }
+
+    .message-overlay.hidden {
+      opacity: 0;
+      transform: translateY(-12px);
+      pointer-events: none;
+    }
+
+    .message-overlay h2,
+    .message-overlay p {
+      margin: 0;
+    }
+
+    .message-overlay p {
+      margin-top: 4px;
+      line-height: 1.5;
+    }
+
+    .item {
+      position: absolute;
+      display: grid;
+      place-items: center;
+      width: 54px;
+      height: 54px;
+      font-size: 1.75rem;
+      border-radius: 16px;
+      user-select: none;
+      animation: bob 1.3s ease-in-out infinite alternate;
+    }
+
+    .item.good {
+      background: rgba(255, 247, 226, 0.88);
+      box-shadow: 0 12px 24px rgba(145, 113, 47, 0.16);
+    }
+
+    .item.bad {
+      background: rgba(230, 116, 92, 0.9);
+      box-shadow: 0 12px 24px rgba(140, 49, 34, 0.2);
+    }
+
+    .pop {
+      position: absolute;
+      font-weight: 700;
+      pointer-events: none;
+      animation: pop-rise 700ms ease forwards;
+    }
+
+    .pop.good {
+      color: #1f7a43;
+    }
+
+    .pop.bad {
+      color: #8e2a1f;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    @keyframes drift {
+      from {
+        transform: translateX(0);
+      }
+
+      to {
+        transform: translateX(280px);
+      }
+    }
+
+    @keyframes bob {
+      from {
+        transform: translateY(0) rotate(-4deg);
+      }
+
+      to {
+        transform: translateY(-6px) rotate(4deg);
+      }
+    }
+
+    @keyframes pop-rise {
+      from {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+
+      to {
+        opacity: 0;
+        transform: translateY(-24px) scale(1.08);
+      }
+    }
+
+    @media (max-width: 920px) {
+      .hero-card {
+        grid-template-columns: 1fr;
+      }
+
+      .game-area {
+        height: 540px;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .page-shell {
+        padding: 14px;
+      }
+
+      .hero-copy,
+      .game-card {
+        border-radius: 24px;
+      }
+
+      .hero-copy {
+        padding: 22px;
+      }
+
+      .hud-panel {
+        grid-template-columns: 1fr;
+      }
+
+      .game-topbar {
+        flex-direction: column;
+      }
+
+      .game-area {
+        height: 460px;
+      }
+
+      .message-overlay {
+        right: 22px;
+        max-width: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page-shell">
+    <section class="hero-card">
+      <div class="hero-copy">
+        <p class="eyebrow">Mini browser game</p>
+        <h1>Tornado Tap</h1>
+        <p class="intro">
+          Guide a playful tornado across the prairie, scoop up flying goodies, and dodge the houses.
+          The bigger your swirl gets, the wilder the weather feels.
+        </p>
+
+        <div class="controls">
+          <div>
+            <span class="label">Desktop</span>
+            <p>Move with arrow keys or <code>W A S D</code></p>
+          </div>
+          <div>
+            <span class="label">Mobile</span>
+            <p>Drag anywhere in the game field to steer the tornado</p>
+          </div>
+        </div>
+
+        <div class="hud-panel">
+          <div>
+            <span class="label">Score</span>
+            <strong id="score">0</strong>
+          </div>
+          <div>
+            <span class="label">Best</span>
+            <strong id="best-score">0</strong>
+          </div>
+          <div>
+            <span class="label">Storm Level</span>
+            <strong id="level">1</strong>
+          </div>
+        </div>
+
+        <button id="start-button" class="start-button" type="button">Start Storm</button>
+      </div>
+
+      <section class="game-card">
+        <div class="sky-decor sky-decor-left"></div>
+        <div class="sky-decor sky-decor-right"></div>
+        <div class="game-topbar">
+          <span>Collect: cows, umbrellas, hay bales</span>
+          <span>Avoid: houses</span>
+        </div>
+
+        <div id="game-area" class="game-area" aria-label="Tornado game field" tabindex="0">
+          <div class="sun"></div>
+          <div class="cloud cloud-one"></div>
+          <div class="cloud cloud-two"></div>
+          <div id="tornado" class="tornado" aria-hidden="true">
+            <span></span>
+            <span></span>
+            <span></span>
+          </div>
+          <div id="message" class="message-overlay">
+            <h2>Spin up a storm</h2>
+            <p>Catch floating items for points and stay clear of houses.</p>
+          </div>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <script>
+    const gameArea = document.getElementById("game-area");
+    const tornado = document.getElementById("tornado");
+    const scoreNode = document.getElementById("score");
+    const bestScoreNode = document.getElementById("best-score");
+    const levelNode = document.getElementById("level");
+    const startButton = document.getElementById("start-button");
+    const message = document.getElementById("message");
+
+    const collectibles = [
+      { icon: "🐄", points: 12, type: "good" },
+      { icon: "☂️", points: 10, type: "good" },
+      { icon: "🌽", points: 8, type: "good" },
+      { icon: "🪁", points: 14, type: "good" },
+      { icon: "🧺", points: 9, type: "good" },
+    ];
+
+    const hazards = [
+      { icon: "🏠", points: -18, type: "bad" },
+      { icon: "🏚️", points: -22, type: "bad" },
+    ];
+
+    const state = {
+      running: false,
+      score: 0,
+      best: Number(window.localStorage.getItem("tornado-best-score") || 0),
+      level: 1,
+      x: 120,
+      y: 240,
+      size: 1,
+      speed: 4.6,
+      items: [],
+      keys: new Set(),
+      lastSpawnAt: 0,
+      lastTime: 0,
+      pointerActive: false,
+      pointerTarget: null,
+      animationFrame: null,
+    };
+
+    bestScoreNode.textContent = String(state.best);
+
+    function clamp(value, min, max) {
+      return Math.min(Math.max(value, min), max);
+    }
+
+    function setMessage(title, text) {
+      message.innerHTML = `<h2>${title}</h2><p>${text}</p>`;
+      message.classList.remove("hidden");
+    }
+
+    function hideMessage() {
+      message.classList.add("hidden");
+    }
+
+    function updateHud() {
+      scoreNode.textContent = String(state.score);
+      levelNode.textContent = String(state.level);
+      bestScoreNode.textContent = String(state.best);
+    }
+
+    function renderTornado() {
+      tornado.style.left = `${state.x}px`;
+      tornado.style.top = `${state.y}px`;
+      tornado.style.transform = `scale(${state.size}) rotate(${state.score * 0.8}deg)`;
+    }
+
+    function clearItems() {
+      for (const item of state.items) {
+        item.node.remove();
+      }
+      state.items = [];
+    }
+
+    function resetGame() {
+      state.score = 0;
+      state.level = 1;
+      state.x = 120;
+      state.y = gameArea.clientHeight * 0.48;
+      state.size = 1;
+      state.speed = 4.6;
+      state.lastSpawnAt = 0;
+      state.lastTime = 0;
+      state.pointerTarget = null;
+      clearItems();
+      updateHud();
+      renderTornado();
+    }
+
+    function makeItem() {
+      const useHazard = Math.random() < Math.min(0.18 + state.level * 0.03, 0.4);
+      const template = useHazard
+        ? hazards[Math.floor(Math.random() * hazards.length)]
+        : collectibles[Math.floor(Math.random() * collectibles.length)];
+
+      const node = document.createElement("div");
+      node.className = `item ${template.type}`;
+      node.textContent = template.icon;
+
+      const yMin = 72;
+      const yMax = gameArea.clientHeight - 110;
+      const item = {
+        ...template,
+        node,
+        x: gameArea.clientWidth + 60,
+        y: Math.random() * (yMax - yMin) + yMin,
+        speed: 1.8 + Math.random() * 1.4 + state.level * 0.45,
+        spin: Math.random() * 8 - 4,
+        hit: false,
+      };
+
+      node.style.left = `${item.x}px`;
+      node.style.top = `${item.y}px`;
+      node.style.transform = `rotate(${item.spin}deg)`;
+      gameArea.appendChild(node);
+      state.items.push(item);
+    }
+
+    function makePop(text, x, y, className) {
+      const pop = document.createElement("div");
+      pop.className = `pop ${className}`;
+      pop.textContent = text;
+      pop.style.left = `${x}px`;
+      pop.style.top = `${y}px`;
+      gameArea.appendChild(pop);
+      window.setTimeout(() => pop.remove(), 700);
+    }
+
+    function collide(item) {
+      const tw = 70 * state.size;
+      const th = 110 * state.size;
+
+      return !(
+        state.x + tw < item.x ||
+        state.x > item.x + 50 ||
+        state.y + th < item.y ||
+        state.y > item.y + 50
+      );
+    }
+
+    function applyScore(delta) {
+      state.score = Math.max(0, state.score + delta);
+      state.level = Math.floor(state.score / 45) + 1;
+      state.size = 1 + Math.min(state.level - 1, 6) * 0.06;
+      state.speed = 4.6 + Math.min(state.level - 1, 8) * 0.26;
+
+      if (state.score > state.best) {
+        state.best = state.score;
+        window.localStorage.setItem("tornado-best-score", String(state.best));
+      }
+
+      updateHud();
+      renderTornado();
+    }
+
+    function endGame() {
+      state.running = false;
+      startButton.textContent = "Play Again";
+      setMessage(
+        "Storm settled",
+        `Final score: ${state.score}. Tap start to spin up another round.`
+      );
+
+      if (state.animationFrame) {
+        window.cancelAnimationFrame(state.animationFrame);
+        state.animationFrame = null;
+      }
+    }
+
+    function updateMovement() {
+      let dx = 0;
+      let dy = 0;
+
+      if (state.keys.has("arrowleft") || state.keys.has("a")) {
+        dx -= 1;
+      }
+      if (state.keys.has("arrowright") || state.keys.has("d")) {
+        dx += 1;
+      }
+      if (state.keys.has("arrowup") || state.keys.has("w")) {
+        dy -= 1;
+      }
+      if (state.keys.has("arrowdown") || state.keys.has("s")) {
+        dy += 1;
+      }
+
+      if (state.pointerTarget) {
+        const targetX = state.pointerTarget.x - 40;
+        const targetY = state.pointerTarget.y - 56;
+        dx += clamp((targetX - state.x) / 60, -1.4, 1.4);
+        dy += clamp((targetY - state.y) / 60, -1.4, 1.4);
+      }
+
+      state.x = clamp(state.x + dx * state.speed, 10, gameArea.clientWidth - 100);
+      state.y = clamp(state.y + dy * state.speed, 50, gameArea.clientHeight - 135);
+    }
+
+    function tick(timestamp) {
+      if (!state.running) {
+        return;
+      }
+
+      if (!state.lastTime) {
+        state.lastTime = timestamp;
+      }
+
+      updateMovement();
+
+      if (timestamp - state.lastSpawnAt > Math.max(900 - state.level * 55, 340)) {
+        makeItem();
+        state.lastSpawnAt = timestamp;
+      }
+
+      for (const item of state.items) {
+        item.x -= item.speed;
+        item.node.style.left = `${item.x}px`;
+
+        if (!item.hit && collide(item)) {
+          item.hit = true;
+          applyScore(item.points);
+          makePop(
+            item.points > 0 ? `+${item.points}` : `${item.points}`,
+            item.x,
+            item.y,
+            item.points > 0 ? "good" : "bad"
+          );
+          item.node.remove();
+        }
+      }
+
+      state.items = state.items.filter((item) => {
+        if (item.hit) {
+          return false;
+        }
+
+        if (item.x < -80) {
+          item.node.remove();
+          return false;
+        }
+
+        return true;
+      });
+
+      if (state.score >= 180) {
+        endGame();
+        setMessage(
+          "Mega twister!",
+          `You hit ${state.score} points and whipped up a legendary prairie storm.`
+        );
+        return;
+      }
+
+      renderTornado();
+      state.animationFrame = window.requestAnimationFrame(tick);
+    }
+
+    function startGame() {
+      resetGame();
+      state.running = true;
+      startButton.textContent = "Restart Storm";
+      hideMessage();
+      gameArea.focus();
+
+      if (state.animationFrame) {
+        window.cancelAnimationFrame(state.animationFrame);
+      }
+
+      state.animationFrame = window.requestAnimationFrame(tick);
+    }
+
+    function handlePointer(clientX, clientY) {
+      const rect = gameArea.getBoundingClientRect();
+      state.pointerTarget = {
+        x: clientX - rect.left,
+        y: clientY - rect.top,
+      };
+    }
+
+    startButton.addEventListener("click", startGame);
+
+    window.addEventListener("keydown", (event) => {
+      const key = event.key.toLowerCase();
+      if (["arrowleft", "arrowright", "arrowup", "arrowdown", "w", "a", "s", "d"].includes(key)) {
+        event.preventDefault();
+        state.keys.add(key);
+      }
+    });
+
+    window.addEventListener("keyup", (event) => {
+      state.keys.delete(event.key.toLowerCase());
+    });
+
+    gameArea.addEventListener("pointerdown", (event) => {
+      state.pointerActive = true;
+      handlePointer(event.clientX, event.clientY);
+    });
+
+    gameArea.addEventListener("pointermove", (event) => {
+      if (!state.pointerActive) {
+        return;
+      }
+
+      handlePointer(event.clientX, event.clientY);
+    });
+
+    window.addEventListener("pointerup", () => {
+      state.pointerActive = false;
+      state.pointerTarget = null;
+    });
+
+    window.addEventListener("resize", () => {
+      state.x = clamp(state.x, 10, gameArea.clientWidth - 100);
+      state.y = clamp(state.y, 50, gameArea.clientHeight - 135);
+      renderTornado();
+    });
+
+    resetGame();
+  </script>
+</body>
+</html>
